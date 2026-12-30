@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keep Vault — GitHub Pages</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --border:#30363d; }
+    [data-theme="light"] { --bg:#f6f8fa; --card:#ffffff; --text:#1f2328; --muted:#57606a; --accent:#0969da; --border:#d0d7de; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--border); background:var(--card); }
+    .tabs { display:flex; gap:8px; padding:10px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    .tab { padding:6px 12px; border:1px solid var(--border); border-radius:999px; background:transparent; color:var(--text); cursor:pointer; }
+    .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .container { max-width:1040px; margin:20px auto; padding:0 20px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin-top:16px; }
+    .note, .composer, .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    input, textarea, select, button { font:inherit; border-radius:8px; border:1px solid var(--border); padding:8px 10px; background:var(--bg); color:var(--text); }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .hidden { display:none !important; }
+    .small { font-size:.85rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Keep Vault</strong>
+    <div class="row" style="margin:0">
+      <button id="themeBtn" type="button">Tema</button>
+      <button id="openPassBtn" type="button" class="hidden">Cambiar contraseña</button>
+      <button id="logoutBtn" type="button" class="hidden">Salir</button>
+    </div>
+  </header>
+
+  <section id="lockScreen" class="container" style="max-width:420px;margin-top:60px;">
+    <div class="panel">
+      <h2 style="margin-top:0">Acceso restringido</h2>
+      <p class="small">Inicia sesión con tu cuenta configurada para desbloquear las notas.</p>
+      <input id="emailInput" type="email" placeholder="Correo" style="width:100%;box-sizing:border-box;margin-bottom:8px;" />
+      <input id="passInput" type="password" placeholder="Contraseña" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
+      <button id="loginBtn" class="primary" style="width:100%">Entrar</button>
+      <p id="authMsg" class="small"></p>
+    </div>
+  </section>
+
+  <main id="appScreen" class="hidden">
+    <div class="tabs" id="tabsBar"></div>
+    <div class="container">
+      <div class="composer">
+        <div class="row" style="margin-top:0">
+          <input id="noteTitle" placeholder="Título" style="flex:1;min-width:180px;" />
+          <select id="noteTabSelect"></select>
+          <input id="newTabName" placeholder="Nueva pestaña..." style="width:150px;" />
+          <button id="addTabBtn" type="button">+ Pestaña</button>
+        </div>
+        <textarea id="noteBody" rows="3" placeholder="Escribe una nota..." style="width:100%;box-sizing:border-box;margin-top:8px;"></textarea>
+        <div class="row">
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.pptx,.ppt,.docx,.doc" multiple />
+          <button id="saveNoteBtn" class="primary" type="button">Guardar nota</button>
+        </div>
+      </div>
+      <div class="grid" id="notesGrid"></div>
+    </div>
+  </main>
+
+  <div id="passModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="panel" style="width:360px;">
+      <h3 style="margin-top:0">Cambiar contraseña</h3>
+      <input id="newPassInput" type="password" placeholder="Nueva contraseña (mín. 6 car.)" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
+      <div class="row">
+        <button id="confirmPassBtn" class="primary" type="button">Actualizar</button>
+        <button id="closePassBtn" type="button">Cancelar</button>
+      </div>
+      <p id="passMsg" class="small"></p>
+    </div>
+  </div>
+
+  <script>
+    // Estado local de respaldo (sustituye por SDK de Firebase Auth + Realtime DB para persistencia real multi-dispositivo)
+    const STORAGE_KEY = "keep_vault_demo_v1";
+    const defaultState = {
+      passHash: "1234", // Solo demo local; en producción usa Firebase Auth updatePassword()
+      tabs: ["General", "Trabajo", "Proyectos"],
+      activeTab: "General",
+      notes: []
+    };
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(defaultState);
+    let unlocked = false;
+
+    const $ = (id) => document.getElementById(id);
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    $("themeBtn").onclick = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+    };
+
+    $("loginBtn").onclick = () => {
+      if ($("passInput").value === state.passHash) {
+        unlocked = true;
+        $("lockScreen").classList.add("hidden");
+        $("appScreen").classList.remove("hidden");
+        $("openPassBtn").classList.remove("hidden");
+        $("logoutBtn").classList.remove("hidden");
+        render();
+      } else {
+        $("authMsg").textContent = "Contraseña incorrecta.";
+      }
+    };
+
+    $("logoutBtn").onclick = () => location.reload();
+
+    const togglePassModal = (open) => $("passModal").classList.toggle("open", open);
+    $("openPassBtn").onclick = () => togglePassModal(true);
+    $("closePassBtn").onclick = () => togglePassModal(false);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") togglePassModal(false); });
+
+    $("confirmPassBtn").onclick = () => {
+      const val = $("newPassInput").value.trim();
+      if (val.length < 4) return ($("passMsg").textContent = "Usa al menos 4 caracteres.");
+      state.passHash = val;
+      saveState();
+      $("newPassInput").value = "";
+      $("passMsg").textContent = "Contraseña actualizada.";
+      setTimeout(() => { $("passMsg").textContent = ""; togglePassModal(false); }, 700);
+    };
+
+    $("addTabBtn").onclick = () => {
+      const name = $("newTabName").value.trim();
+      if (!name || state.tabs.includes(name)) return;
+      state.tabs.push(name);
+      state.activeTab = name;
+      $("newTabName").value = "";
+      saveState();
+      render();
+    };
+
+    $("saveNoteBtn").onclick = () => {
+      const files = [...$("fileInput").files].map(f => ({ name: f.name, sizeKB: Math.round(f.size / 1024) }));
+      state.notes.unshift({
+        id: crypto.randomUUID(),
+        tab: $("noteTabSelect").value || state.activeTab,
+        title: $("noteTitle").value.trim() || "Sin título",
+        body: $("noteBody").value.trim(),
+        files
+      });
+      $("noteTitle").value = "";
+      $("noteBody").value = "";
+      $("fileInput").value = "";
+      saveState();
+      render();
+    };
+
+    function render() {
+      $("tabsBar").innerHTML = state.tabs.map(t =>
+        `<button class="tab ${t === state.activeTab ? "active" : ""}" data-tab="${t}">${t}</button>`
+      ).join("");
+      $("tabsBar").querySelectorAll(".tab").forEach(btn => {
+        btn.onclick = () => { state.activeTab = btn.dataset.tab; render(); };
+      });
+      $("noteTabSelect").innerHTML = state.tabs.map(t =>
+        `<option value="${t}" ${t === state.activeTab ? "selected" : ""}>${t}</option>`
+      ).join("");
+      const filtered = state.notes.filter(n => n.tab === state.activeTab);
+      $("notesGrid").innerHTML = filtered.map(n => `
+        <article class="note">
+          <h4 style="margin:0 0 6px">${n.title}</h4>
+          <p class="small" style="white-space:pre-wrap;color:var(--text)">${n.body}</p>
+          ${n.files?.length ? `<div class="small">Adjuntos: ${n.files.map(f => `${f.name} (${f.sizeKB} KB)`).join(", ")}</div>` : ""}
+        </article>
+      `).join("") || `<p class="small">Sin notas en "${state.activeTab}".</p>`;
+    }
+  </script>
+</body>
+</html>
