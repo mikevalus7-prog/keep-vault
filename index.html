@@ -3,44 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Keep Vault — GitHub Pages</title>
   <style>
-    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --border:#30363d; }
-    [data-theme="light"] { --bg:#f6f8fa; --card:#ffffff; --text:#1f2328; --muted:#57606a; --accent:#0969da; --border:#d0d7de; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--border); background:var(--card); }
-    .tabs { display:flex; gap:8px; padding:10px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
-    .tab { padding:6px 12px; border:1px solid var(--border); border-radius:999px; background:transparent; color:var(--text); cursor:pointer; }
-    .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
-    .container { max-width:1040px; margin:20px auto; padding:0 20px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin-top:16px; }
-    .note, .composer, .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
-    input, textarea, select, button { font:inherit; border-radius:8px; border:1px solid var(--border); padding:8px 10px; background:var(--bg); color:var(--text); }
-    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; }
-    .modal-backdrop.open { display:flex; }
-    .hidden { display:none !important; }
-    .small { font-size:.85rem; color:var(--muted); }
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --border: #30363d;
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #57606a;
+      --accent: #0969da;
+      --border: #d0d7de;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+    header {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .container { max-width: 1040px; margin: 20px auto; padding: 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+    .note, .composer, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    input, textarea, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button { cursor: pointer; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .hidden { display: none !important; }
+    .small { font-size: 0.85rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <header>
     <strong>Keep Vault</strong>
     <div class="row" style="margin:0">
-      <button id="themeBtn" type="button">Tema</button>
-      <button id="openPassBtn" type="button" class="hidden">Cambiar contraseña</button>
-      <button id="logoutBtn" type="button" class="hidden">Salir</button>
+      <button id="langBtn" type="button" title="Language / Idioma">ES / EN</button>
+      <button id="themeBtn" type="button">☀️ Día</button>
+      <button id="openPassBtn" type="button" class="hidden"></button>
+      <button id="logoutBtn" type="button" class="hidden"></button>
     </div>
   </header>
 
   <section id="lockScreen" class="container" style="max-width:420px;margin-top:60px;">
     <div class="panel">
-      <h2 style="margin-top:0">Acceso restringido</h2>
-      <p class="small">Inicia sesión con tu cuenta configurada para desbloquear las notas.</p>
-      <input id="emailInput" type="email" placeholder="Correo" style="width:100%;box-sizing:border-box;margin-bottom:8px;" />
-      <input id="passInput" type="password" placeholder="Contraseña" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
-      <button id="loginBtn" class="primary" style="width:100%">Entrar</button>
+      <h2 id="lockTitle" style="margin-top:0"></h2>
+      <p id="lockDesc" class="small"></p>
+      <input id="emailInput" type="email" style="width:100%;box-sizing:border-box;margin-bottom:8px;" />
+      <input id="passInput" type="password" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
+      <button id="loginBtn" class="primary" style="width:100%" type="button"></button>
       <p id="authMsg" class="small"></p>
     </div>
   </section>
@@ -50,15 +123,15 @@
     <div class="container">
       <div class="composer">
         <div class="row" style="margin-top:0">
-          <input id="noteTitle" placeholder="Título" style="flex:1;min-width:180px;" />
+          <input id="noteTitle" style="flex:1;min-width:180px;" />
           <select id="noteTabSelect"></select>
-          <input id="newTabName" placeholder="Nueva pestaña..." style="width:150px;" />
-          <button id="addTabBtn" type="button">+ Pestaña</button>
+          <input id="newTabName" style="width:160px;" />
+          <button id="addTabBtn" type="button"></button>
         </div>
-        <textarea id="noteBody" rows="3" placeholder="Escribe una nota..." style="width:100%;box-sizing:border-box;margin-top:8px;"></textarea>
+        <textarea id="noteBody" rows="3" style="width:100%;box-sizing:border-box;margin-top:8px;"></textarea>
         <div class="row">
           <input id="fileInput" type="file" accept=".xlsx,.xls,.pptx,.ppt,.docx,.doc" multiple />
-          <button id="saveNoteBtn" class="primary" type="button">Guardar nota</button>
+          <button id="saveNoteBtn" class="primary" type="button"></button>
         </div>
       </div>
       <div class="grid" id="notesGrid"></div>
@@ -66,65 +139,171 @@
   </main>
 
   <div id="passModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="panel" style="width:360px;">
-      <h3 style="margin-top:0">Cambiar contraseña</h3>
-      <input id="newPassInput" type="password" placeholder="Nueva contraseña (mín. 6 car.)" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
+    <div class="panel" style="width:360px;max-width:100%;">
+      <h3 id="passModalTitle" style="margin-top:0"></h3>
+      <input id="newPassInput" type="password" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
       <div class="row">
-        <button id="confirmPassBtn" class="primary" type="button">Actualizar</button>
-        <button id="closePassBtn" type="button">Cancelar</button>
+        <button id="confirmPassBtn" class="primary" type="button"></button>
+        <button id="closePassBtn" type="button"></button>
       </div>
       <p id="passMsg" class="small"></p>
     </div>
   </div>
 
   <script>
-    // Estado local de respaldo (sustituye por SDK de Firebase Auth + Realtime DB para persistencia real multi-dispositivo)
+    const I18N = {
+      es: {
+        dayMode: "☀️ Día",
+        nightMode: "🌙 Noche",
+        langBtn: "🇺🇸 EN",
+        changePass: "Cambiar contraseña",
+        logout: "Salir",
+        lockTitle: "Acceso restringido",
+        lockDesc: "Inicia sesión para desbloquear tus notas. (Demo inicial: 1234)",
+        emailPh: "Correo (opcional en demo)",
+        passPh: "Contraseña",
+        loginBtn: "Entrar",
+        wrongPass: "Contraseña incorrecta.",
+        titlePh: "Título",
+        newTabPh: "Nueva pestaña...",
+        addTabBtn: "+ Pestaña",
+        bodyPh: "Escribe una nota...",
+        saveNoteBtn: "Guardar nota",
+        untitled: "Sin título",
+        attachments: "Adjuntos",
+        emptyNotes: (tab) => `Sin notas en "${tab}".`,
+        passModalTitle: "Cambiar contraseña",
+        newPassPh: "Nueva contraseña (mín. 4 car.)",
+        updateBtn: "Actualizar",
+        cancelBtn: "Cancelar",
+        passTooShort: "Usa al menos 4 caracteres.",
+        passUpdated: "Contraseña actualizada."
+      },
+      en: {
+        dayMode: "☀️ Light",
+        nightMode: "🌙 Dark",
+        langBtn: "🇲🇽 ES",
+        changePass: "Change password",
+        logout: "Log out",
+        lockTitle: "Restricted Access",
+        lockDesc: "Sign in to unlock your notes. (Initial demo: 1234)",
+        emailPh: "Email (optional in demo)",
+        passPh: "Password",
+        loginBtn: "Sign in",
+        wrongPass: "Incorrect password.",
+        titlePh: "Title",
+        newTabPh: "New tab...",
+        addTabBtn: "+ Tab",
+        bodyPh: "Write a note...",
+        saveNoteBtn: "Save note",
+        untitled: "Untitled",
+        attachments: "Attachments",
+        emptyNotes: (tab) => `No notes in "${tab}".`,
+        passModalTitle: "Change password",
+        newPassPh: "New password (min. 4 chars)",
+        updateBtn: "Update",
+        cancelBtn: "Cancel",
+        passTooShort: "Use at least 4 characters.",
+        passUpdated: "Password updated."
+      }
+    };
+
     const STORAGE_KEY = "keep_vault_demo_v1";
+    const PREFS_KEY = "keep_vault_prefs_v1";
+
     const defaultState = {
-      passHash: "1234", // Solo demo local; en producción usa Firebase Auth updatePassword()
+      passHash: "1234",
       tabs: ["General", "Trabajo", "Proyectos"],
       activeTab: "General",
       notes: []
     };
+
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(defaultState);
-    let unlocked = false;
+    let prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || { lang: "es", theme: "dark" };
 
     const $ = (id) => document.getElementById(id);
     const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    const t = () => I18N[prefs.lang] || I18N.es;
+
+    function applyTheme() {
+      document.documentElement.dataset.theme = prefs.theme;
+      $("themeBtn").textContent = prefs.theme === "dark" ? t().dayMode : t().nightMode;
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = prefs.lang;
+      const dict = t();
+      $("langBtn").textContent = dict.langBtn;
+      $("themeBtn").textContent = prefs.theme === "dark" ? dict.dayMode : dict.nightMode;
+      $("openPassBtn").textContent = dict.changePass;
+      $("logoutBtn").textContent = dict.logout;
+      $("lockTitle").textContent = dict.lockTitle;
+      $("lockDesc").textContent = dict.lockDesc;
+      $("emailInput").placeholder = dict.emailPh;
+      $("passInput").placeholder = dict.passPh;
+      $("loginBtn").textContent = dict.loginBtn;
+      $("noteTitle").placeholder = dict.titlePh;
+      $("newTabName").placeholder = dict.newTabPh;
+      $("addTabBtn").textContent = dict.addTabBtn;
+      $("noteBody").placeholder = dict.bodyPh;
+      $("saveNoteBtn").textContent = dict.saveNoteBtn;
+      $("passModalTitle").textContent = dict.passModalTitle;
+      $("newPassInput").placeholder = dict.newPassPh;
+      $("confirmPassBtn").textContent = dict.updateBtn;
+      $("closePassBtn").textContent = dict.cancelBtn;
+      render();
+    }
 
     $("themeBtn").onclick = () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
+      prefs.theme = prefs.theme === "dark" ? "light" : "dark";
+      savePrefs();
+      applyTheme();
+    };
+
+    $("langBtn").onclick = () => {
+      prefs.lang = prefs.lang === "es" ? "en" : "es";
+      savePrefs();
+      applyLanguage();
     };
 
     $("loginBtn").onclick = () => {
       if ($("passInput").value === state.passHash) {
-        unlocked = true;
         $("lockScreen").classList.add("hidden");
         $("appScreen").classList.remove("hidden");
         $("openPassBtn").classList.remove("hidden");
         $("logoutBtn").classList.remove("hidden");
+        $("authMsg").textContent = "";
         render();
       } else {
-        $("authMsg").textContent = "Contraseña incorrecta.";
+        $("authMsg").textContent = t().wrongPass;
       }
     };
+
+    $("passInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("loginBtn").click();
+    });
 
     $("logoutBtn").onclick = () => location.reload();
 
     const togglePassModal = (open) => $("passModal").classList.toggle("open", open);
     $("openPassBtn").onclick = () => togglePassModal(true);
     $("closePassBtn").onclick = () => togglePassModal(false);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") togglePassModal(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") togglePassModal(false);
+    });
 
     $("confirmPassBtn").onclick = () => {
       const val = $("newPassInput").value.trim();
-      if (val.length < 4) return ($("passMsg").textContent = "Usa al menos 4 caracteres.");
+      if (val.length < 4) return ($("passMsg").textContent = t().passTooShort);
       state.passHash = val;
       saveState();
       $("newPassInput").value = "";
-      $("passMsg").textContent = "Contraseña actualizada.";
-      setTimeout(() => { $("passMsg").textContent = ""; togglePassModal(false); }, 700);
+      $("passMsg").textContent = t().passUpdated;
+      setTimeout(() => {
+        $("passMsg").textContent = "";
+        togglePassModal(false);
+      }, 700);
     };
 
     $("addTabBtn").onclick = () => {
@@ -138,11 +317,14 @@
     };
 
     $("saveNoteBtn").onclick = () => {
-      const files = [...$("fileInput").files].map(f => ({ name: f.name, sizeKB: Math.round(f.size / 1024) }));
+      const files = [...$("fileInput").files].map(f => ({
+        name: f.name,
+        sizeKB: Math.round(f.size / 1024)
+      }));
       state.notes.unshift({
         id: crypto.randomUUID(),
         tab: $("noteTabSelect").value || state.activeTab,
-        title: $("noteTitle").value.trim() || "Sin título",
+        title: $("noteTitle").value.trim() || t().untitled,
         body: $("noteBody").value.trim(),
         files
       });
@@ -154,24 +336,31 @@
     };
 
     function render() {
-      $("tabsBar").innerHTML = state.tabs.map(t =>
-        `<button class="tab ${t === state.activeTab ? "active" : ""}" data-tab="${t}">${t}</button>`
+      $("tabsBar").innerHTML = state.tabs.map(tab =>
+        `<button class="tab ${tab === state.activeTab ? "active" : ""}" data-tab="${tab}">${tab}</button>`
       ).join("");
       $("tabsBar").querySelectorAll(".tab").forEach(btn => {
-        btn.onclick = () => { state.activeTab = btn.dataset.tab; render(); };
+        btn.onclick = () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          render();
+        };
       });
-      $("noteTabSelect").innerHTML = state.tabs.map(t =>
-        `<option value="${t}" ${t === state.activeTab ? "selected" : ""}>${t}</option>`
+      $("noteTabSelect").innerHTML = state.tabs.map(tab =>
+        `<option value="${tab}" ${tab === state.activeTab ? "selected" : ""}>${tab}</option>`
       ).join("");
       const filtered = state.notes.filter(n => n.tab === state.activeTab);
       $("notesGrid").innerHTML = filtered.map(n => `
         <article class="note">
           <h4 style="margin:0 0 6px">${n.title}</h4>
           <p class="small" style="white-space:pre-wrap;color:var(--text)">${n.body}</p>
-          ${n.files?.length ? `<div class="small">Adjuntos: ${n.files.map(f => `${f.name} (${f.sizeKB} KB)`).join(", ")}</div>` : ""}
+          ${n.files?.length ? `<div class="small">${t().attachments}: ${n.files.map(f => `${f.name} (${f.sizeKB} KB)`).join(", ")}</div>` : ""}
         </article>
-      `).join("") || `<p class="small">Sin notas en "${state.activeTab}".</p>`;
+      `).join("") || `<p class="small">${t().emptyNotes(state.activeTab)}</p>`;
     }
+
+    applyTheme();
+    applyLanguage();
   </script>
 </body>
 </html>
