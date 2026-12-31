@@ -96,6 +96,7 @@
       max-width: 1080px;
       margin: 0 auto;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .tab {
@@ -121,6 +122,11 @@
       border-color: var(--accent);
       color: #fff;
       box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .tab.archive-tab {
+      margin-left: auto;
+      border-style: dashed;
     }
 
     .container {
@@ -172,7 +178,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 16px;
     }
 
@@ -194,13 +200,20 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 10px;
+      gap: 8px;
     }
 
     .note h4 {
       margin: 0;
       font-size: 1rem;
       line-height: 1.35;
+      cursor: pointer;
+    }
+
+    .note-actions {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
     }
 
     .note-body {
@@ -210,6 +223,60 @@
       white-space: pre-wrap;
       color: var(--text);
       opacity: 0.92;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      padding: 4px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .check-item:hover {
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .check-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .check-editor-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .check-editor-row input[type="text"] {
       flex: 1;
     }
 
@@ -263,6 +330,12 @@
       border-color: var(--accent);
     }
 
+    button.active-toggle {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     button.primary {
       background: linear-gradient(135deg, var(--accent), #6366f1);
       border-color: transparent;
@@ -277,7 +350,7 @@
     }
 
     button.icon-btn {
-      padding: 4px 8px;
+      padding: 4px 7px;
       font-size: 0.85rem;
       border-radius: 8px;
       color: var(--muted);
@@ -286,6 +359,11 @@
     }
 
     button.icon-btn:hover {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    button.icon-btn.danger:hover {
       color: var(--danger);
       background: rgba(239, 68, 68, 0.12);
     }
@@ -382,20 +460,33 @@
   <main id="appScreen" class="hidden">
     <div class="tabs" id="tabsBar"></div>
     <div class="container">
-      <div class="composer">
+      <div id="composerBox" class="composer">
         <div class="row">
           <input id="noteTitle" style="flex:1;min-width:190px;font-weight:600;" />
           <select id="noteTabSelect"></select>
           <input id="newTabName" style="width:155px;" />
           <button id="addTabBtn" type="button"></button>
         </div>
+
         <textarea id="noteBody"></textarea>
+
+        <div id="composerChecklistWrap" class="hidden">
+          <div id="composerChecklistRows" class="check-editor-list"></div>
+          <div class="row" style="margin-top:8px;">
+            <input id="composerItemInput" style="flex:1;" />
+            <button id="composerAddItemBtn" type="button"></button>
+          </div>
+        </div>
+
         <div class="row-between">
-          <label class="file-label">
-            <span>📎</span>
-            <span id="fileLabelText"></span>
-            <input id="fileInput" type="file" accept=".xlsx,.xls,.pptx,.ppt,.docx,.doc" multiple />
-          </label>
+          <div class="row">
+            <button id="toggleListBtn" type="button"></button>
+            <label class="file-label">
+              <span>📎</span>
+              <span id="fileLabelText"></span>
+              <input id="fileInput" type="file" accept=".xlsx,.xls,.pptx,.ppt,.docx,.doc" multiple />
+            </label>
+          </div>
           <button id="saveNoteBtn" class="primary" type="button"></button>
         </div>
       </div>
@@ -404,6 +495,33 @@
     </div>
   </main>
 
+  <!-- Modal Editar Nota -->
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="panel" style="width:520px;max-width:100%;">
+      <h3 id="editModalTitle" style="margin:0 0 14px;"></h3>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="editNoteTitle" style="flex:1;font-weight:600;" />
+        <select id="editNoteTab"></select>
+      </div>
+      <textarea id="editNoteBody"></textarea>
+      <div id="editChecklistWrap" class="hidden">
+        <div id="editChecklistRows" class="check-editor-list"></div>
+        <div class="row" style="margin-top:8px;">
+          <input id="editItemInput" style="flex:1;" />
+          <button id="editAddItemBtn" type="button"></button>
+        </div>
+      </div>
+      <div class="row-between">
+        <button id="editToggleListBtn" type="button"></button>
+        <div class="row">
+          <button id="closeEditBtn" type="button"></button>
+          <button id="saveEditBtn" class="primary" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar Contraseña -->
   <div id="passModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="panel" style="width:360px;max-width:100%;">
       <h3 id="passModalTitle" style="margin:0 0 14px;"></h3>
@@ -446,6 +564,8 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
+    const ARCHIVE_TAB = "__ARCHIVE__";
+
     const I18N = {
       es: {
         dayMode: "☀️ Día",
@@ -464,16 +584,26 @@
         newTabPh: "Nueva pestaña...",
         addTabBtn: "+ Pestaña",
         bodyPh: "Escribe una nota o recordatorio...",
+        checklistBtn: "☑️ Modo lista",
+        itemPh: "Agregar ítem (ej. Leche, Pan, Revisar SOP)...",
+        addItemBtn: "+ Ítem",
         attachBtn: "Adjuntar Excel / PPT / Word",
         attachCount: (n) => `${n} archivo(s) seleccionado(s)`,
         saveNoteBtn: "Guardar nota",
+        archiveTab: (n) => `🗄️ Archivo (${n})`,
         untitled: "Sin título",
+        editTitle: "Editar nota",
+        archiveTitle: "Archivar nota",
+        restoreTitle: "Restaurar nota",
         deleteTitle: "Eliminar nota",
         emptyNotes: (tab) => `Aún no hay notas en "${tab}". Crea la primera arriba.`,
+        emptyArchive: "No hay notas archivadas.",
+        editModalTitle: "Editar nota",
+        saveChangesBtn: "Guardar cambios",
+        cancelBtn: "Cancelar",
         passModalTitle: "Cambiar contraseña",
         newPassPh: "Nueva contraseña (mín. 6 caracteres)",
         updateBtn: "Actualizar",
-        cancelBtn: "Cancelar",
         passTooShort: "Usa al menos 6 caracteres.",
         passUpdated: "Contraseña actualizada en Firebase.",
         passReauth: "Por seguridad, cierra sesión e inicia de nuevo para cambiar la contraseña."
@@ -495,16 +625,26 @@
         newTabPh: "New tab...",
         addTabBtn: "+ Tab",
         bodyPh: "Write a note or reminder...",
+        checklistBtn: "☑️ Checklist mode",
+        itemPh: "Add item (e.g. Milk, Bread, Review SOP)...",
+        addItemBtn: "+ Item",
         attachBtn: "Attach Excel / PPT / Word",
         attachCount: (n) => `${n} file(s) selected`,
         saveNoteBtn: "Save note",
+        archiveTab: (n) => `🗄️ Archive (${n})`,
         untitled: "Untitled",
+        editTitle: "Edit note",
+        archiveTitle: "Archive note",
+        restoreTitle: "Restore note",
         deleteTitle: "Delete note",
         emptyNotes: (tab) => `No notes in "${tab}" yet. Create your first one above.`,
+        emptyArchive: "No archived notes.",
+        editModalTitle: "Edit note",
+        saveChangesBtn: "Save changes",
+        cancelBtn: "Cancel",
         passModalTitle: "Change password",
         newPassPh: "New password (min. 6 chars)",
         updateBtn: "Update",
-        cancelBtn: "Cancel",
         passTooShort: "Use at least 6 characters.",
         passUpdated: "Password updated in Firebase.",
         passReauth: "For security, please log out and sign back in to change your password."
@@ -522,6 +662,13 @@
     let prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || { lang: "es", theme: "dark" };
     let currentUser = null;
     let unsubscribeDb = null;
+
+    let composerIsList = false;
+    let composerItems = [];
+
+    let editingNoteId = null;
+    let editIsList = false;
+    let editItems = [];
 
     const $ = (id) => document.getElementById(id);
     const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -564,7 +711,17 @@
       $("newTabName").placeholder = dict.newTabPh;
       $("addTabBtn").textContent = dict.addTabBtn;
       $("noteBody").placeholder = dict.bodyPh;
+      $("toggleListBtn").textContent = dict.checklistBtn;
+      $("composerItemInput").placeholder = dict.itemPh;
+      $("composerAddItemBtn").textContent = dict.addItemBtn;
       $("saveNoteBtn").textContent = dict.saveNoteBtn;
+      $("editModalTitle").textContent = dict.editModalTitle;
+      $("editNoteBody").placeholder = dict.bodyPh;
+      $("editToggleListBtn").textContent = dict.checklistBtn;
+      $("editItemInput").placeholder = dict.itemPh;
+      $("editAddItemBtn").textContent = dict.addItemBtn;
+      $("closeEditBtn").textContent = dict.cancelBtn;
+      $("saveEditBtn").textContent = dict.saveChangesBtn;
       $("passModalTitle").textContent = dict.passModalTitle;
       $("newPassInput").placeholder = dict.newPassPh;
       $("confirmPassBtn").textContent = dict.updateBtn;
@@ -572,6 +729,131 @@
       updateFileLabel();
       render();
     }
+
+    function renderChecklistEditor(containerId, items, onRemove) {
+      const box = $(containerId);
+      box.innerHTML = items.map((item, idx) => `
+        <div class="check-editor-row">
+          <input type="checkbox" ${item.done ? "checked" : ""} data-check-idx="${idx}" />
+          <input type="text" value="${escapeHtml(item.text)}" data-text-idx="${idx}" />
+          <button type="button" class="icon-btn danger" data-rm-idx="${idx}">✕</button>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-check-idx]").forEach(cb => {
+        cb.onchange = () => { items[Number(cb.dataset.checkIdx)].done = cb.checked; };
+      });
+      box.querySelectorAll("[data-text-idx]").forEach(inp => {
+        inp.oninput = () => { items[Number(inp.dataset.textIdx)].text = inp.value; };
+      });
+      box.querySelectorAll("[data-rm-idx]").forEach(btn => {
+        btn.onclick = () => {
+          items.splice(Number(btn.dataset.rmIdx), 1);
+          onRemove();
+        };
+      });
+    }
+
+    function syncComposerListUI() {
+      $("toggleListBtn").classList.toggle("active-toggle", composerIsList);
+      $("noteBody").classList.toggle("hidden", composerIsList);
+      $("composerChecklistWrap").classList.toggle("hidden", !composerIsList);
+      renderChecklistEditor("composerChecklistRows", composerItems, syncComposerListUI);
+    }
+
+    $("toggleListBtn").onclick = () => {
+      if (!composerIsList && $("noteBody").value.trim()) {
+        const lines = $("noteBody").value.split("\n").map(l => l.trim()).filter(Boolean);
+        if (lines.length && !composerItems.length) {
+          composerItems = lines.map(text => ({ id: crypto.randomUUID(), text, done: false }));
+        }
+      }
+      composerIsList = !composerIsList;
+      syncComposerListUI();
+    };
+
+    function addComposerItem() {
+      const val = $("composerItemInput").value.trim();
+      if (!val) return;
+      composerItems.push({ id: crypto.randomUUID(), text: val, done: false });
+      $("composerItemInput").value = "";
+      syncComposerListUI();
+    }
+    $("composerAddItemBtn").onclick = addComposerItem;
+    $("composerItemInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addComposerItem(); }
+    });
+
+    function syncEditListUI() {
+      $("editToggleListBtn").classList.toggle("active-toggle", editIsList);
+      $("editNoteBody").classList.toggle("hidden", editIsList);
+      $("editChecklistWrap").classList.toggle("hidden", !editIsList);
+      renderChecklistEditor("editChecklistRows", editItems, syncEditListUI);
+    }
+
+    $("editToggleListBtn").onclick = () => {
+      if (!editIsList && $("editNoteBody").value.trim() && !editItems.length) {
+        editItems = $("editNoteBody").value.split("\n").map(l => l.trim()).filter(Boolean)
+          .map(text => ({ id: crypto.randomUUID(), text, done: false }));
+      }
+      editIsList = !editIsList;
+      syncEditListUI();
+    };
+
+    function addEditItem() {
+      const val = $("editItemInput").value.trim();
+      if (!val) return;
+      editItems.push({ id: crypto.randomUUID(), text: val, done: false });
+      $("editItemInput").value = "";
+      syncEditListUI();
+    }
+    $("editAddItemBtn").onclick = addEditItem;
+    $("editItemInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addEditItem(); }
+    });
+
+    function openEditModal(note) {
+      editingNoteId = note.id;
+      const tabs = Array.isArray(state.tabs) && state.tabs.length ? state.tabs : ["General"];
+      $("editNoteTitle").value = note.title || "";
+      $("editNoteTab").innerHTML = tabs.map(tab =>
+        `<option value="${escapeHtml(tab)}" ${tab === note.tab ? "selected" : ""}>${escapeHtml(tab)}</option>`
+      ).join("");
+      $("editNoteBody").value = note.body || "";
+      editIsList = Boolean(note.isChecklist);
+      editItems = Array.isArray(note.items) ? structuredClone(note.items) : [];
+      syncEditListUI();
+      $("editModal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      editingNoteId = null;
+      $("editModal").classList.remove("open");
+    }
+
+    $("closeEditBtn").onclick = closeEditModal;
+
+    $("saveEditBtn").onclick = () => {
+      if (!editingNoteId) return;
+      const idx = state.notes.findIndex(n => n.id === editingNoteId);
+      if (idx === -1) return closeEditModal();
+
+      const cleanedItems = editItems
+        .map(it => ({ id: it.id || crypto.randomUUID(), text: (it.text || "").trim(), done: Boolean(it.done) }))
+        .filter(it => it.text);
+
+      state.notes[idx] = {
+        ...state.notes[idx],
+        title: $("editNoteTitle").value.trim() || t().untitled,
+        tab: $("editNoteTab").value || state.notes[idx].tab,
+        isChecklist: editIsList,
+        items: editIsList ? cleanedItems : [],
+        body: editIsList ? "" : $("editNoteBody").value.trim()
+      };
+      saveState();
+      closeEditModal();
+      render();
+    };
 
     $("fileInput").addEventListener("change", updateFileLabel);
 
@@ -612,8 +894,12 @@
     };
     $("openPassBtn").onclick = () => togglePassModal(true);
     $("closePassBtn").onclick = () => togglePassModal(false);
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") togglePassModal(false);
+      if (e.key === "Escape") {
+        togglePassModal(false);
+        closeEditModal();
+      }
     });
 
     $("confirmPassBtn").onclick = async () => {
@@ -652,16 +938,33 @@
         sizeKB: Math.max(1, Math.round(f.size / 1024))
       }));
       if (!Array.isArray(state.notes)) state.notes = [];
+
+      const targetTab = state.activeTab === ARCHIVE_TAB
+        ? ($("noteTabSelect").value || state.tabs[0] || "General")
+        : ($("noteTabSelect").value || state.activeTab);
+
+      const cleanedItems = composerItems
+        .map(it => ({ id: it.id || crypto.randomUUID(), text: (it.text || "").trim(), done: Boolean(it.done) }))
+        .filter(it => it.text);
+
       state.notes.unshift({
         id: crypto.randomUUID(),
-        tab: $("noteTabSelect").value || state.activeTab,
+        tab: targetTab,
+        archived: false,
         title: $("noteTitle").value.trim() || t().untitled,
-        body: $("noteBody").value.trim(),
+        body: composerIsList ? "" : $("noteBody").value.trim(),
+        isChecklist: composerIsList,
+        items: composerIsList ? cleanedItems : [],
         files
       });
+
       $("noteTitle").value = "";
       $("noteBody").value = "";
+      $("composerItemInput").value = "";
       $("fileInput").value = "";
+      composerIsList = false;
+      composerItems = [];
+      syncComposerListUI();
       updateFileLabel();
       saveState();
       render();
@@ -669,12 +972,20 @@
 
     function render() {
       const tabs = Array.isArray(state.tabs) && state.tabs.length ? state.tabs : ["General"];
-      if (!tabs.includes(state.activeTab)) state.activeTab = tabs[0];
       const notes = Array.isArray(state.notes) ? state.notes : [];
+      const archivedCount = notes.filter(n => n.archived).length;
+      const isArchiveView = state.activeTab === ARCHIVE_TAB;
 
-      $("tabsBar").innerHTML = tabs.map(tab =>
-        `<button class="tab ${tab === state.activeTab ? "active" : ""}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>`
-      ).join("");
+      if (!isArchiveView && !tabs.includes(state.activeTab)) state.activeTab = tabs[0];
+
+      $("composerBox").classList.toggle("hidden", isArchiveView);
+
+      $("tabsBar").innerHTML =
+        tabs.map(tab =>
+          `<button class="tab ${tab === state.activeTab ? "active" : ""}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>`
+        ).join("") +
+        `<button class="tab archive-tab ${isArchiveView ? "active" : ""}" data-tab="${ARCHIVE_TAB}">${escapeHtml(t().archiveTab(archivedCount))}</button>`;
+
       $("tabsBar").querySelectorAll(".tab").forEach(btn => {
         btn.onclick = () => {
           state.activeTab = btn.dataset.tab;
@@ -687,25 +998,83 @@
         `<option value="${escapeHtml(tab)}" ${tab === state.activeTab ? "selected" : ""}>${escapeHtml(tab)}</option>`
       ).join("");
 
-      const filtered = notes.filter(n => n.tab === state.activeTab);
-      $("notesGrid").innerHTML = filtered.map(n => `
-        <article class="note">
-          <div class="note-header">
-            <h4>${escapeHtml(n.title)}</h4>
-            <button class="icon-btn" data-del="${n.id}" title="${escapeHtml(t().deleteTitle)}">🗑️</button>
-          </div>
-          ${n.body ? `<p class="note-body">${escapeHtml(n.body)}</p>` : ""}
-          ${n.files?.length ? `
-            <div class="chip-list">
-              ${n.files.map(f => `<span class="chip">📄 ${escapeHtml(f.name)} · ${f.sizeKB} KB</span>`).join("")}
+      const filtered = isArchiveView
+        ? notes.filter(n => n.archived)
+        : notes.filter(n => !n.archived && n.tab === state.activeTab);
+
+      $("notesGrid").innerHTML = filtered.map(n => {
+        const items = Array.isArray(n.items) ? n.items : [];
+        const contentHtml = n.isChecklist
+          ? `<div class="checklist">${items.map((it, idx) => `
+              <label class="check-item ${it.done ? "done" : ""}">
+                <input type="checkbox" ${it.done ? "checked" : ""} data-note-id="${n.id}" data-item-idx="${idx}" />
+                <span>${escapeHtml(it.text)}</span>
+              </label>
+            `).join("")}</div>`
+          : (n.body ? `<p class="note-body" data-edit="${n.id}">${escapeHtml(n.body)}</p>` : "");
+
+        const archiveBtnHtml = n.archived
+          ? `<button class="icon-btn" data-restore="${n.id}" title="${escapeHtml(t().restoreTitle)}">📤</button>`
+          : `<button class="icon-btn" data-archive="${n.id}" title="${escapeHtml(t().archiveTitle)}">🗄️</button>`;
+
+        return `
+          <article class="note">
+            <div class="note-header">
+              <h4 data-edit="${n.id}">${escapeHtml(n.title)}</h4>
+              <div class="note-actions">
+                <button class="icon-btn" data-edit="${n.id}" title="${escapeHtml(t().editTitle)}">✏️</button>
+                ${archiveBtnHtml}
+                <button class="icon-btn danger" data-del="${n.id}" title="${escapeHtml(t().deleteTitle)}">🗑️</button>
+              </div>
             </div>
-          ` : ""}
-        </article>
-      `).join("") || `<div class="empty-state">${escapeHtml(t().emptyNotes(state.activeTab))}</div>`;
+            ${contentHtml}
+            ${n.files?.length ? `
+              <div class="chip-list">
+                ${n.files.map(f => `<span class="chip">📄 ${escapeHtml(f.name)} · ${f.sizeKB} KB</span>`).join("")}
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("") || `<div class="empty-state">${escapeHtml(isArchiveView ? t().emptyArchive : t().emptyNotes(state.activeTab))}</div>`;
+
+      $("notesGrid").querySelectorAll("[data-edit]").forEach(el => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const note = state.notes.find(n => n.id === el.dataset.edit);
+          if (note) openEditModal(note);
+        };
+      });
+
+      $("notesGrid").querySelectorAll("[data-note-id]").forEach(cb => {
+        cb.onchange = (e) => {
+          e.stopPropagation();
+          const note = state.notes.find(n => n.id === cb.dataset.noteId);
+          const idx = Number(cb.dataset.itemIdx);
+          if (note && Array.isArray(note.items) && note.items[idx]) {
+            note.items[idx].done = cb.checked;
+            saveState();
+            render();
+          }
+        };
+      });
+
+      $("notesGrid").querySelectorAll("[data-archive]").forEach(btn => {
+        btn.onclick = () => {
+          const note = state.notes.find(n => n.id === btn.dataset.archive);
+          if (note) { note.archived = true; saveState(); render(); }
+        };
+      });
+
+      $("notesGrid").querySelectorAll("[data-restore]").forEach(btn => {
+        btn.onclick = () => {
+          const note = state.notes.find(n => n.id === btn.dataset.restore);
+          if (note) { note.archived = false; saveState(); render(); }
+        };
+      });
 
       $("notesGrid").querySelectorAll("[data-del]").forEach(btn => {
         btn.onclick = () => {
-          state.notes = notes.filter(n => n.id !== btn.dataset.del);
+          state.notes = state.notes.filter(n => n.id !== btn.dataset.del);
           saveState();
           render();
         };
@@ -732,7 +1101,12 @@
             state = {
               tabs: Array.isArray(data.tabs) && data.tabs.length ? data.tabs : ["General", "Trabajo", "Proyectos"],
               activeTab: data.activeTab || "General",
-              notes: Array.isArray(data.notes) ? data.notes : []
+              notes: Array.isArray(data.notes) ? data.notes.map(n => ({
+                ...n,
+                archived: Boolean(n.archived),
+                isChecklist: Boolean(n.isChecklist),
+                items: Array.isArray(n.items) ? n.items : []
+              })) : []
             };
           } else {
             state = structuredClone(defaultState);
@@ -750,6 +1124,7 @@
 
     applyTheme();
     applyLanguage();
+    syncComposerListUI();
   </script>
 </body>
 </html>
