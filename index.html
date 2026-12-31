@@ -416,7 +416,36 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      updatePassword
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6o_KA7zIRXulD3pmx3rChU1HPSaBfaoY",
+      authDomain: "keep-vault-5934d.firebaseapp.com",
+      databaseURL: "https://keep-vault-5934d-default-rtdb.firebaseio.com",
+      projectId: "keep-vault-5934d",
+      storageBucket: "keep-vault-5934d.firebasestorage.app",
+      messagingSenderId: "229022410636",
+      appId: "1:229022410636:web:f0273a305436dd965558a9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
     const I18N = {
       es: {
         dayMode: "☀️ Día",
@@ -425,11 +454,12 @@
         changePass: "🔑 Contraseña",
         logout: "Salir",
         lockTitle: "Acceso restringido",
-        lockDesc: "Inicia sesión para desbloquear tus notas. (Demo inicial: 1234)",
-        emailPh: "Correo (opcional en demo)",
+        lockDesc: "Inicia sesión con tu cuenta de Firebase para desbloquear tus notas.",
+        emailPh: "Correo electrónico",
         passPh: "Contraseña",
         loginBtn: "Entrar",
-        wrongPass: "Contraseña incorrecta.",
+        signingIn: "Verificando...",
+        authError: "Correo o contraseña incorrectos.",
         titlePh: "Título de la nota...",
         newTabPh: "Nueva pestaña...",
         addTabBtn: "+ Pestaña",
@@ -441,11 +471,12 @@
         deleteTitle: "Eliminar nota",
         emptyNotes: (tab) => `Aún no hay notas en "${tab}". Crea la primera arriba.`,
         passModalTitle: "Cambiar contraseña",
-        newPassPh: "Nueva contraseña (mín. 4 caracteres)",
+        newPassPh: "Nueva contraseña (mín. 6 caracteres)",
         updateBtn: "Actualizar",
         cancelBtn: "Cancelar",
-        passTooShort: "Usa al menos 4 caracteres.",
-        passUpdated: "Contraseña actualizada."
+        passTooShort: "Usa al menos 6 caracteres.",
+        passUpdated: "Contraseña actualizada en Firebase.",
+        passReauth: "Por seguridad, cierra sesión e inicia de nuevo para cambiar la contraseña."
       },
       en: {
         dayMode: "☀️ Light",
@@ -454,11 +485,12 @@
         changePass: "🔑 Password",
         logout: "Log out",
         lockTitle: "Restricted Access",
-        lockDesc: "Sign in to unlock your notes. (Initial demo: 1234)",
-        emailPh: "Email (optional in demo)",
+        lockDesc: "Sign in with your Firebase account to unlock your notes.",
+        emailPh: "Email address",
         passPh: "Password",
         loginBtn: "Sign in",
-        wrongPass: "Incorrect password.",
+        signingIn: "Signing in...",
+        authError: "Invalid email or password.",
         titlePh: "Note title...",
         newTabPh: "New tab...",
         addTabBtn: "+ Tab",
@@ -470,31 +502,35 @@
         deleteTitle: "Delete note",
         emptyNotes: (tab) => `No notes in "${tab}" yet. Create your first one above.`,
         passModalTitle: "Change password",
-        newPassPh: "New password (min. 4 chars)",
+        newPassPh: "New password (min. 6 chars)",
         updateBtn: "Update",
         cancelBtn: "Cancel",
-        passTooShort: "Use at least 4 characters.",
-        passUpdated: "Password updated."
+        passTooShort: "Use at least 6 characters.",
+        passUpdated: "Password updated in Firebase.",
+        passReauth: "For security, please log out and sign back in to change your password."
       }
     };
 
-    const STORAGE_KEY = "keep_vault_demo_v1";
     const PREFS_KEY = "keep_vault_prefs_v1";
-
     const defaultState = {
-      passHash: "1234",
       tabs: ["General", "Trabajo", "Proyectos"],
       activeTab: "General",
       notes: []
     };
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(defaultState);
+    let state = structuredClone(defaultState);
     let prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || { lang: "es", theme: "dark" };
+    let currentUser = null;
+    let unsubscribeDb = null;
 
     const $ = (id) => document.getElementById(id);
-    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     const t = () => I18N[prefs.lang] || I18N.es;
+
+    function saveState() {
+      if (!currentUser) return;
+      return set(ref(db, `users/${currentUser.uid}`), state);
+    }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (m) => ({
@@ -551,16 +587,16 @@
       applyLanguage();
     };
 
-    $("loginBtn").onclick = () => {
-      if ($("passInput").value === state.passHash) {
-        $("lockScreen").classList.add("hidden");
-        $("appScreen").classList.remove("hidden");
-        $("openPassBtn").classList.remove("hidden");
-        $("logoutBtn").classList.remove("hidden");
+    $("loginBtn").onclick = async () => {
+      const email = $("emailInput").value.trim();
+      const pass = $("passInput").value;
+      $("authMsg").textContent = t().signingIn;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
         $("authMsg").textContent = "";
-        render();
-      } else {
-        $("authMsg").textContent = t().wrongPass;
+        $("passInput").value = "";
+      } catch (err) {
+        $("authMsg").textContent = t().authError;
       }
     };
 
@@ -568,30 +604,36 @@
       if (e.key === "Enter") $("loginBtn").click();
     });
 
-    $("logoutBtn").onclick = () => location.reload();
+    $("logoutBtn").onclick = () => signOut(auth);
 
-    const togglePassModal = (open) => $("passModal").classList.toggle("open", open);
+    const togglePassModal = (open) => {
+      $("passModal").classList.toggle("open", open);
+      if (!open) $("passMsg").textContent = "";
+    };
     $("openPassBtn").onclick = () => togglePassModal(true);
     $("closePassBtn").onclick = () => togglePassModal(false);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") togglePassModal(false);
     });
 
-    $("confirmPassBtn").onclick = () => {
+    $("confirmPassBtn").onclick = async () => {
       const val = $("newPassInput").value.trim();
-      if (val.length < 4) {
+      if (val.length < 6) {
         $("passMsg").style.color = "var(--danger)";
         return ($("passMsg").textContent = t().passTooShort);
       }
-      state.passHash = val;
-      saveState();
-      $("newPassInput").value = "";
-      $("passMsg").style.color = "var(--accent)";
-      $("passMsg").textContent = t().passUpdated;
-      setTimeout(() => {
-        $("passMsg").textContent = "";
-        togglePassModal(false);
-      }, 700);
+      try {
+        await updatePassword(auth.currentUser, val);
+        $("newPassInput").value = "";
+        $("passMsg").style.color = "var(--accent)";
+        $("passMsg").textContent = t().passUpdated;
+        setTimeout(() => togglePassModal(false), 900);
+      } catch (err) {
+        $("passMsg").style.color = "var(--danger)";
+        $("passMsg").textContent = err.code === "auth/requires-recent-login"
+          ? t().passReauth
+          : err.message;
+      }
     };
 
     $("addTabBtn").onclick = () => {
@@ -609,6 +651,7 @@
         name: f.name,
         sizeKB: Math.max(1, Math.round(f.size / 1024))
       }));
+      if (!Array.isArray(state.notes)) state.notes = [];
       state.notes.unshift({
         id: crypto.randomUUID(),
         tab: $("noteTabSelect").value || state.activeTab,
@@ -625,7 +668,11 @@
     };
 
     function render() {
-      $("tabsBar").innerHTML = state.tabs.map(tab =>
+      const tabs = Array.isArray(state.tabs) && state.tabs.length ? state.tabs : ["General"];
+      if (!tabs.includes(state.activeTab)) state.activeTab = tabs[0];
+      const notes = Array.isArray(state.notes) ? state.notes : [];
+
+      $("tabsBar").innerHTML = tabs.map(tab =>
         `<button class="tab ${tab === state.activeTab ? "active" : ""}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>`
       ).join("");
       $("tabsBar").querySelectorAll(".tab").forEach(btn => {
@@ -636,11 +683,11 @@
         };
       });
 
-      $("noteTabSelect").innerHTML = state.tabs.map(tab =>
+      $("noteTabSelect").innerHTML = tabs.map(tab =>
         `<option value="${escapeHtml(tab)}" ${tab === state.activeTab ? "selected" : ""}>${escapeHtml(tab)}</option>`
       ).join("");
 
-      const filtered = state.notes.filter(n => n.tab === state.activeTab);
+      const filtered = notes.filter(n => n.tab === state.activeTab);
       $("notesGrid").innerHTML = filtered.map(n => `
         <article class="note">
           <div class="note-header">
@@ -658,12 +705,48 @@
 
       $("notesGrid").querySelectorAll("[data-del]").forEach(btn => {
         btn.onclick = () => {
-          state.notes = state.notes.filter(n => n.id !== btn.dataset.del);
+          state.notes = notes.filter(n => n.id !== btn.dataset.del);
           saveState();
           render();
         };
       });
     }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeDb) {
+        unsubscribeDb();
+        unsubscribeDb = null;
+      }
+
+      if (user) {
+        $("lockScreen").classList.add("hidden");
+        $("appScreen").classList.remove("hidden");
+        $("openPassBtn").classList.remove("hidden");
+        $("logoutBtn").classList.remove("hidden");
+
+        const userRef = ref(db, `users/${user.uid}`);
+        unsubscribeDb = onValue(userRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.val();
+            state = {
+              tabs: Array.isArray(data.tabs) && data.tabs.length ? data.tabs : ["General", "Trabajo", "Proyectos"],
+              activeTab: data.activeTab || "General",
+              notes: Array.isArray(data.notes) ? data.notes : []
+            };
+          } else {
+            state = structuredClone(defaultState);
+            saveState();
+          }
+          render();
+        });
+      } else {
+        $("lockScreen").classList.remove("hidden");
+        $("appScreen").classList.add("hidden");
+        $("openPassBtn").classList.add("hidden");
+        $("logoutBtn").classList.add("hidden");
+      }
+    });
 
     applyTheme();
     applyLanguage();
